@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Bagh-Chal Logic Test</title>
+    <style>
+        body { font-family: monospace; background: #222; color: #0f0; padding: 20px; }
+        h1 { border-bottom: 1px solid #444; padding-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Check Console (F12) for Test Results</h1>
+    <p>Running unit tests for: <strong>Orthogonal Jumps, Diagonal Jumps, and Win Conditions.</strong></p>
+
+    <script src="js/constants.js"></script>
+    <script src="js/game.js"></script>
+
+    <script>
+        // --- HELPER: ASCII BOARD PRINTER ---
+        function printBoard(board) {
+            let str = "\n";
+            for (let r = 4; r >= 0; r--) { // Print Top Row first
+                let rowStr = `Row ${r} | `;
+                for (let c = 0; c < 5; c++) {
+                    const id = r * 5 + c;
+                    const val = board[id] ? board[id] : '.';
+                    rowStr += ` ${val} `;
+                }
+                str += rowStr + "\n";
+            }
+            console.log(str);
+        }
+
+        console.log("--- 🦁 BAGH-CHAL ENGINE TEST ---");
+        const game = new LionGame();
+
+        // ====================================================
+        // TEST 1: SETUP & OVERRIDE
+        // ====================================================
+        console.group("1. Setup & State Override");
+        
+        // Default state is Hyena Placement. We force Lion Move phase for testing.
+        game.turn = 'LION'; 
+        game.phase = 'MOVEMENT'; 
+        
+        console.log("Lion is at center (12)?", game.board[12] === 'L');
+        console.log("Forced Turn:", game.turn);
+        console.groupEnd();
+
+        // ====================================================
+        // TEST 2: ORTHOGONAL JUMP (Horizontal)
+        // ====================================================
+        console.group("2. Orthogonal Jump Test (Left)");
+        
+        // Setup: Lion at 12. Hyena at 11. Target 10 is empty.
+        game.board[11] = 'H'; 
+        console.log("Placed Dummy Hyena at 11 (Left of Lion).");
+        
+        let moves = game.getValidMoves(12);
+        let leftJump = moves.find(m => m.type === 'JUMP' && m.to === 10);
+        
+        if (leftJump) {
+            console.log("✅ SUCCESS: Found Jump to 10 capturing 11.");
+            console.table([leftJump]); // Nice visual table
+        } else {
+            console.error("❌ FAILED: Orthogonal jump not detected.");
+            console.log("Available moves:", moves);
+        }
+        console.groupEnd();
+
+        // ====================================================
+        // TEST 3: DIAGONAL JUMP (Up-Right)
+        // ====================================================
+        console.group("3. Diagonal Jump Test");
+        
+        // Setup: Lion at 12. 
+        // Neighbor Up-Right is ID 18 (Row 3, Col 3).
+        // Target Up-Right is ID 24 (Row 4, Col 4).
+        
+        game.board[18] = 'H'; // Place Hyena
+        console.log("Placed Dummy Hyena at 18 (Up-Right of Lion).");
+        
+        // Re-calculate moves
+        moves = game.getValidMoves(12);
+        let diagJump = moves.find(m => m.type === 'JUMP' && m.to === 24);
+
+        if (diagJump) {
+            console.log("✅ SUCCESS: Found Diagonal Jump to 24 capturing 18.");
+            console.table([diagJump]);
+        } else {
+            console.error("❌ FAILED: Diagonal jump not detected.");
+            console.log("Is 12 connected to 18 in ADJACENCY?", ADJACENCY[12].includes(18));
+            console.log("Is 12->24 in JUMPS?", JUMPS["12,24"]);
+        }
+        console.groupEnd();
+
+        // ====================================================
+        // TEST 4: EXECUTE MOVE & WIN CHECK
+        // ====================================================
+        console.group("4. Execution & Win Condition");
+
+        // Let's execute the Diagonal Jump (12 -> 24)
+        if (diagJump) {
+            console.log("Executing Diagonal Jump...");
+            game.makeMove(diagJump);
+
+            printBoard(game.board);
+
+            console.log("Lion Position:", game.board[24] === 'L' ? "✅ At 24" : "❌ Error");
+            console.log("Hyena at 18:", game.board[18] === null ? "✅ Removed" : "❌ Still there");
+            console.log("Captured Count:", game.hyenasCaptured);
+
+            // Force Win
+            console.log("...Simulating 4 more captures...");
+            game.hyenasCaptured = 5;
+            game.checkWinCondition();
+            console.log("Game Winner:", game.winner === 'LION' ? "✅ LION" : "❌ " + game.winner);
+        }
+        console.groupEnd();
+
+    </script>
+</body>
+</html>
